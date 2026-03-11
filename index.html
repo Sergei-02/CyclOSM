@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Seryoga_Bike_Nav</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { margin: 0; padding: 0; }
+        #map { height: 100vh; width: 100vw; }
+        .gps-status {
+            position: absolute; top: 10px; right: 10px; z-index: 1000;
+            background: rgba(255,255,255,0.8); padding: 5px 10px; border-radius: 5px;
+            font-family: sans-serif; font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="gps-status" id="status">GPS: ожидание...</div>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    var map = L.map('map').setView([46.48, 30.72], 13);
+    var statusDiv = document.getElementById('status');
+
+    // Слой CyclOSM — лучший для Одессы и дворов
+    L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png').addTo(map);
+
+    var userMarker, accuracyCircle;
+
+    // Включаем слежение
+    map.locate({setView: true, maxZoom: 18, watch: true, enableHighAccuracy: true});
+
+    map.on('locationfound', function(e) {
+        statusDiv.innerHTML = "GPS: работает";
+        statusDiv.style.color = "green";
+
+        if (userMarker) {
+            userMarker.setLatLng(e.latlng);
+            accuracyCircle.setLatLng(e.latlng).setRadius(e.accuracy);
+        } else {
+            // Рисуем синюю точку
+            userMarker = L.circleMarker(e.latlng, {
+                radius: 9, color: '#fff', fillColor: '#007bff', fillOpacity: 1, weight: 3
+            }).addTo(map);
+            // Рисуем круг точности (полупрозрачный)
+            accuracyCircle = L.circle(e.latlng, {radius: e.accuracy, weight: 1, opacity: 0.3}).addTo(map);
+        }
+    });
+
+    map.on('locationerror', function(e) {
+        statusDiv.innerHTML = "GPS: ошибка";
+        statusDiv.style.color = "red";
+        console.log(e.message);
+    });
+</script>
+</body>
+</html>
